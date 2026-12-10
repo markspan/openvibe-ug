@@ -26,7 +26,7 @@ git grep -n "UG fork"
 | | |
 |---|---|
 | Upstream | `origin/main` at `4891073` ("Merge branch 'development' into 'main'", 2026-10-09) |
-| Fork | `main`, 94 commits on top of that base (`87afc64` onwards) |
+| Fork | `main`, 95 commits on top of that base (`87afc64` onwards) |
 | Upstream commits not in the fork | none at the time of writing |
 | Size | 394 files, about 37,700 lines added and 4,400 removed (of which 3,000 a test input) |
 
@@ -104,7 +104,7 @@ Everything outside the files listed here is identical to upstream.
 | LSL Output | Samples and markers get the moment of sending as their time, so a marker can be a chunk off; a stream ID that changes at each start | They keep the server's times; markers within 0.26 ms of their dates, and a client recovers after a restart |
 | File settings on Windows | A file picked with the dialog gets backslashes, which a box loses, so it can't open the file | Forward slashes, so the box opens it; a box also reads backslashes typed in a file or folder setting as separators |
 | Error messages | `{Error description} : {Invalid channel [25]}`, and the log panel cuts long lines off | An apology first and developer details last; the Channel Selector explains what is wrong and what to check; long lines wrap |
-| Build | Fixed CMake 3.25 / Ninja 1.10 versions, `ninja -C build` | Any CMake ≥ 3.20 and any Ninja, `cmake --build build`; Qt located through `CMAKE_PREFIX_PATH` |
+| Build | Fixed CMake 3.25 / Ninja 1.10 versions, `ninja -C build`; on Windows, linking Designer needs administrator rights or Developer Mode | Any CMake ≥ 3.20 and any Ninja, `cmake --build build`; Qt located through `CMAKE_PREFIX_PATH`; builds as an ordinary user |
 
 ---
 
@@ -1603,6 +1603,17 @@ A long-standing complaint about OpenViBE and LSL (sccn/lsl_archived [#100](https
 
 **Consequence:** the log stays readable, and says which electrode to look at. Built and the test suite run; not yet run on the amplifier.
 
+### 2.67 Designer builds on Windows without administrator rights
+
+**Files**
+- `designer/applications/platform/designer/CMakeLists.txt`
+
+**The fault:** after linking `designer.exe`, the build makes a symbolic link `bin/openvibe-designer` to it. Windows lets only an administrator, or a user with Developer Mode on, create one, so on an ordinary PC the step failed with "A required privilege is not held by the client". Ninja then counted Designer as not built, and `windeployqt`, the next step, did not run, so Qt's DLLs were not copied next to it. The GitHub runners are administrators and never hit it.
+
+**What it does:** the link is made on Linux and macOS only. On Windows nothing used it: it has no `.exe`, and it is not installed.
+
+**Consequence:** `pixi run build` goes through as an ordinary user. Found and checked on a lab PC with VS 2026 and Qt 6.12.1: the build ends without errors and Qt's DLLs are in `build/bin`.
+
 ---
 
 ## 3. All modified files
@@ -1622,7 +1633,7 @@ A long-standing complaint about OpenViBE and LSL (sccn/lsl_archived [#100](https
 | M | `conda/env_windows.yaml` | 2.21 |
 | M | `conda/recipe/meta.yaml` | 2.21 |
 | A | `documentation/TMSiSDK.chm` | 2.1 |
-| M | `designer/applications/platform/designer/CMakeLists.txt` | 2.33, 2.37 |
+| M | `designer/applications/platform/designer/CMakeLists.txt` | 2.33, 2.37, 2.67 |
 | M | `designer/applications/platform/designer/Main.qml` | 2.33, 2.36, 2.47 |
 | M | `designer/applications/platform/designer/MenuModel.qml` | 2.36 |
 | M | `designer/applications/platform/designer/OVVisualization/Comment.qml` | 2.38 |

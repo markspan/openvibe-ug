@@ -140,9 +140,13 @@ configure_file(share/designer.conf-base "${BUILD_DATADIR}/applications/designer/
 
 file(COPY share/ DESTINATION ${BUILD_DATADIR}/applications/designer PATTERN "*-base*" EXCLUDE)
 
+# UG fork: no symlink on Windows. Creating one needs administrator rights or Developer Mode, so the
+# link step failed on an ordinary PC, and a link without .exe is of no use there.
+if(NOT WIN32)
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
 COMMAND ${CMAKE_COMMAND} -E create_symlink $<TARGET_FILE:${PROJECT_NAME}> ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/openvibe-designer
 COMMENT "Creating symlink to ${PROJECT_NAME}")
+endif()
 
 # Add Qt dependencies to build
 if(WIN32)
